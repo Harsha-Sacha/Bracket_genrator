@@ -1,0 +1,224 @@
+2026-12-02 Scaffold: sln, net48 x64 WinForms lib, NXOpen refs (NX2412), placeholder MainForm. Release build OK (0W/0E).
+2026-12-02 Waiting on spec section 2 (pasted prompt was cut off) before writing Core/ files.
+2026-12-02 v1 modules: Program, MainForm, Models, SelectionService, PlaneAndSpaceValidator, ConvexHullMath, BracketBuilder, ClashChecker.
+2026-12-02 Hull switched to gift-wrapping (circle may appear twice); off-NX tests pass (triangle/collinear/overlap/containment). Release build OK 0W/0E.
+2026-12-02 Hybrid: Main = point (10x10 R2 solid pad, 4 corner circles), Supports = holes; plane on Support 1, X→Support 2.
+2026-12-02 Probe fixed for occurrences (occ→proto via arc frames); hull drops contained circles. 6-circle tests pass; build OK 0W/0E.
+2026-12-03 v2: Mode A (main hole) / Mode B (air point: temp datum + SelectScreenPosition ray∩plane, U/V, Pad L≥5); ΔZ Z-bracket (hull prism ∩ Y–Z side web, holes cut); clash ⇒ rollback (empty-space only).
+2026-12-03 Spec cut off at Case 2 step 2: side web = uniform-8 mm mitred band, flat over supports, sloped to main. Release build 0W/0E; off-NX tests (pad hull L=5/10/20, pad clearance, step ±ΔZ, ±V) pass. Not yet run in NX.
+2026-12-03 Fix 1720003: sketch names now unique per build (ROLE_HHmmssfff[_n], checked vs part.Sketches) -> multiple brackets per work part.
+2026-12-03 Fix 1720111: NewSketch sets horizontal ref (AxisOrientation.Horizontal) before a fixed-type plane with full CSYS (side web: normal X, horiz Y, vert Z) + post-commit orientation check. Release build 0W/0E; not yet run in NX.
+2026-12-03 Z-bracket rework: Prism_Hull = hull + hole loops over [min(0,dZ)-2, max(0,dZ)+10]; Side_Ribbon = 8-pt (y,z) band (flat flanges, sloped web, exact +8 mm perpendicular offset, y2 clamp) extruded [xMin-5, xMax+5] as own body; BooleanBuilder INTERSECT -> 1 solid -> ClashChecker.
+2026-12-03 BuildStepped signature now (vMain, supExtent, mainExtent, dZ); MainForm call updated, ConvexHullMath.BuildStepProfile now unused. Build 0W/0E; ribbon off-NX check web=8.000 (+-dZ, +-V, clamp). Not yet run in NX.
+2026-12-03 1720111 v2: NewSketch -> CreateOrientedSketch(normal, horiz) for all 3 sketches: perpendicularity guard, CreatePlane -> PlaneReference, horiz Direction bound to Axis.Value (deprecated, pragma) + AxisReference, AxisOrientation.Horizontal, explicit origin. NX2412: builder Plane/Axis props read-only, NXOpen.Axis not IReferenceAxis. Build 0W/0E.
+2026-12-03 v3 single-plane only: removed dZ input, Z-bracket (BuildStepped/RibbonProfile/Intersect, ConvexHullMath.BuildStepProfile/Extents); Mode A = ValidateMainHole (coplanar+parallel), Mode B pick on Support 1 plane. Kept probe + clash rollback.
+2026-12-03 Fix 1720044: sketch via UF_SKET_create_sketch(option 2, CSYS matrix X/Y/origin, GUID name) + orientation check; no Plane/Axis into SketchInPlaceBuilder. Build 0W/0E; not yet run in NX.
+2026-12-03 Fix 910013 (Sketch is not initialized): UF_SKET_initialize_sketch before create_sketch, terminate_sketch right after; geometry via NXOpen Activate/AddGeometry/Deactivate. Build 0W/0E.
+2026-12-03 Verified in NX by user: Mode B (point in air, pad) single-plane bracket created OK after 910013 fix.
+2026-12-03 NX user checks OK: Mode A same plane, 2nd bracket in same part, clash block (no bracket on existing solid). Mode A different plane failed by design (v3).
+2026-12-03 v4: different-plane option back on UF sketches: Mode A auto-detects dZ_main (>0.5 -> Z-bracket), Mode B dZ input; BuildStepped = prism(hull+holes) ∩ Y–Z ribbon (UF sketch X=Y, Y=Z), BooleanBuilder. Build 0W/0E; not yet run in NX.
+2026-12-03 NX: Mode A different plane built a diagonal Z-web that passed through a component (clash not caught). Reference = C-bracket around the part.
+2026-12-03 v5: different plane -> C-bracket (top arm past main, 8 mm wall 2 mm outside main boss, bottom arm back; prism(hull+wall circle+holes) ∩ C section along midpoint->main). Sketches blanked. ClashChecker counts unloaded leaf components -> warning. Build 0W/0E; off-NX layout/section OK; not yet run in NX.
+2026-12-03 NX feedback v5: stray main hole in top arm near bend, sharp ends/bends. Asked user: 2-circle hole = tongue filling the gap.
+2026-12-03 v6: 1-2 circle selection per hole (SelectTaggedObjects+OK; 2 coaxial -> tongue gap-0.5); arm slabs per feature; C-bracket = (P1 support-half hull+support holes U P2 strap+main hole) n filleted C section (R4/R12), wall-end corners R<=4. Build 0W/0E; off-NX section tests closed (below/above/tongue/overlap/small gap). Not yet run in NX.
+2026-12-03 v7 refactor: circular-hole only (Main/S1/S2 single circle), Mode B + 2-circle tongue + C-bracket removed. Bend formula R_in=k*T, R_out=R_in+T: Z-bend (theta 45 deg, clamped acos(1-|dZ|/(2R_in+T)), concentric arcs, web 8.000) and rare U-bend (2x90 deg concentric + straight wall, R_in clamped to gap/2). Prism_Hull n Side_Ribbon, per-flange hole cuts.
+2026-12-03 Empty-space gate: clash inside beforeCreateMark -> UndoToMark + DeleteUndoMark. Build 0W/0E; off-NX section tests (closure, web thickness, clamps, errors) pass. Not yet run in NX.
+2026-12-03 NX: U-bend failed 'BRACKET_SUPPORT_HOLES produced 2 bodies' (2 circles -> 2 cylinders). Fix: ExtrudeBodies + multi-tool Boolean subtract. Build 0W/0E.
+2026-12-03 v8: inputs = Select Circle or UFUi.PointConstruct (+ Ø box; S1 normal: face / 3-pt plane / WCS Z); k removed, R_in auto = max(2,min(T,S/2,H/2)), R_out=R_in+T; U-bend legs trimmed (sup from -supReach, main return from boss inner edge, bend at v_main+mainReach); main hole cut along its true axis.
+2026-12-03 v8: SketchConstrainer -> all sketches constrained (points, ref line, H/V, coincident, tangent, concentric, linear/angle/R/D dims), DOF logged via GetStatus; extrudes use profile curves only; clash includes workPart.Bodies (dedup). Build 0W/0E; off-NX sections closed (Z web/no-web, U wall/merged). Not yet run in NX.
+2026-12-07 v9 merge: U-bend/Z-bend/flat builder removed (BracketBuilder, ConvexHullMath, SketchConstrainer deleted; Oriented/MainHoleDz dropped). Reference plate method (Stages 4-7) ported to src/BracketGenerator/Plate, fed by Core/PlateBracketPipeline from active selection + probe/Flip; built in work part inside RunWithUndo + ClashChecker gate (no new part / save-insert). Expressions/features suffixed per build; solid validation counts new bodies only.
+2026-12-07 v9 UI: header, aligned input grid with column headers, coloured row status, Generate busy state, status bar (state + inputs n/3); U-Bend checkbox removed. Release build 0W/0E; not yet run in NX.
+2026-12-07 v10: Select Circle + Flip removed (SelectHole/FromEdge/FromCylFace, HoleData occ->proto xform, ProbeFreeSpace, FreeNormal deleted); input = Point Constructor only. Auto +Z: ProbeOutward +-0.5 mm along face normal (centre + ring R+2) vs owning body (AskPointContainment), +Z = outside side; planar normDir fallback.
+2026-12-07 v10 Stage 4 (pad M self-collision 10080189_AE): RowIsClear start plane +0.1 mm along +Z (ContactOffset); PadIsClear failure -> FitPad: shrink pad to hole+2x2 mm wall, then (main, non-coplanar) lift <=8 mm along +Z, MainOffset re-derived; warnings logged. Release build 0W/0E; not yet run in NX.
+2026-12-07 NX: Coplanar, Pad M Ø15 (default hole 10) collides with own component 10080189_AE; S1/S2 clear (normal OK). FitPad could not help: shrink floor 14, lift disabled for Coplanar.
+2026-12-07 v11: FitPad lift allowed for Coplanar (-> ParallelOffset, MainOffset = lift); hole Ø auto-detected at pick (HoleAt: smallest coaxial cylinder through point, before probe) -> UI box; MountingBody -> containment self-test + mountingBodies; blocking point/height above seat logged + in error. Release build 0W/0E; not yet run in NX.
+2026-12-07 NX: Main on stepped shaft 10080189_AE: probe ambiguous (0/0 of 9), Pad M Ø9 (hole 6) blocked, sample inside body r~4.4 mm, +4.1 mm above seat (spigot). Self-test M/S1/S2 containment OK on occurrences.
+2026-12-07 v12: ProbeOutward samples only an annular ring r in [innerR+0.3, padR-0.2] (3 radii x 8), innerR = largest coaxial cylinder at the point; planar normal via AskFaceParm/AskFaceProps (normDir fallback). CoaxialCylinders: spigot rising >0.1 above seat (edge vertices along +Z) -> hole Ø = spigot Ø, else bore. Stage 4: InBoltHole margin 0.15 (BoreClearance), layers z 0.1..8.0, layer samples and closest points inside the bore skipped (spigot through hole not a clash). Release build 0W/0E; not yet run in NX.
+2026-12-07 v13 FIX: False collision on annular seat face with central spigot. Z-probe and Stage-4 collision sampling restricted to annular pad material (probe 3 radii x 0..315° step 45°). Center bore region excluded from collision validation; seating-body hits only count inside pad material (InPadMaterial). Logs [Z-PROBE] (+ChosenNormal), [PAD-ANNULUS], [COLLISION]. Release build 0W/0E; not yet run in NX.
+2026-12-07 v14 FIX: Added cylindrical support seating workflow (FaceAtEx: on-face test via AskMinimumDist; point on cylinder OD -> SeatType Cylindrical, radial outward normal from AskFaceProps, centre projected on surface; [MAIN-SEAT]/[CYLINDER-SEAT] logs). Ignored valid support-contact collisions on selected cylinder (seat-body hits below z 0.1 / outside pad material = contact; [SUPPORT-CONTACT], [COLLISION] SupportContactIgnored/TrueCollisionCount). Removed UI deadlock caused by modal warning dialogs during failed generation (form uses non-blocking Notify: log + status + inline banner; Program.ShowInfo removed). Added guaranteed cleanup during all generation failure paths (sketch Activate/Deactivate try/finally, SketchInPlace/ConvertToFromReference builders destroyed in finally, active sketch closed in Generate finally and on FormClosing; [UI] log). Release build 0W/0E; not yet run in NX.
+2026-12-07 NX: S1 probe 24/0 OK (n=-Y); Main hole 30: ring r 15.30-22.30 off the seat face -> 0/0 ambiguous, AskFaceProps +Y -> OppositeFacing abort.
+2026-12-07 v15 FIX: probe ring bounded to the selected seat face (points r = inner+0.25/0.6/1.0 .. padR-0.2, only those ON the face via AskMinimumDist <= 0.05 are probed); coaxial cylinder counts as bore/spigot only if the seat face continues just outside it (shaft OD no longer inflates the ring); ambiguous Main re-probed at Generate along the master normal, else aligned to it when parallel (no unverified AskFaceProps flip). Compile 0E; bin copy blocked: DLL locked by running NX (PID 13512).
+2026-12-07 v16 REBUILD: Cylinder-wrap & planar 3-point engine (Core/BracketEngine.cs + restored ConvexHullMath); Plate/ and PlateBracketPipeline deleted. M: cylinder collar (Ri=D_cyl/2, axial span from face edges) / planar pad (Ri=hole R, normal re-probed if ambiguous); Ro=Ri+8 (0.5×Ø if Ø edited). Supports nS1·nS2>0.99, offset<0.5. A: flat (h<0.2) or Z (prism∩mitred ribbon, run≤avail, R_in=clamp(floor½(min(t,ρmax−t/2)),t/2,t)); B: collar-plane web ∪ flange, cut below support plane, single bend. Blends (concave R_in, convex R_out) then bores Ri+0.05; [M-DETECT]/[M-COLLAR]/[BRANCH-A|B]/[BLEND]/[INTERFERENCE] logs. ProbeOffset 0.2. Release build 0W/0E, bin updated; not yet run in NX.
+2026-12-07 v17 Pin-support L-bracket: Main = Select Edge (UF_UI_SEL_FEATURE_CIRCULAR_EDGE, UFEval arc → P_M/aM/D_pin, default lug side = pin material by on-axis containment ±1 mm) + Flip Direction toggle (LugDir = ±aM); status shows pin centre/D_pin/±axis. Engine MKind PinEdge: lug Ri = R_pin exact bore, Ro = R_pin + 8, depth t along LugDir; |aM·nS| ≤ 0.95 → angled single bend (mitre cut, R_in/R_out), else flat/Z. Supports unchanged. Release build 0W/0E; not yet run in NX.
+2026-12-07 NX v17: default pin side → interference abort; Flip → created but lug on the face side. User wants lug on the pin section, no blocking clash, bracket as own part in the assembly with fully defined sketches.
+2026-12-07 v18: Core/BracketPartBuilder.cs — bracket built in a NEW part (Parts.NewDisplay, own window): ProfileSketch per profile (UF_SKET CSYS, fixed origin point, coincident/tangent, centre/vertex ΔH/ΔV, R/Ø driving dims → DOF 0, RunAutoDimension fallback, [SKETCH] DOF log) → extrude / intersect / unite / mitre cut → blends → bore extrude-cuts (pin bore = R_pin exact) → saved next to the assembly (else %TEMP%) → assembly re-displayed → AddComponent(Entire Part, origin, identity). Interference now report-only (highlight, never blocks; ClashChecker.Check(proto, occ)). Failure → assembly re-displayed, new part closed + file deleted. BracketEngine.Build removed. Release build 0W/0E, bin updated; not yet run in NX.
+2026-12-07 v19: bracket part gets reference set MODEL (solid body only) → component added with MODEL, sketches never shown in the assembly. Reset (Undo Bracket) button: BracketPartBuilder.Remove deletes the last component (UpdateManager delete list + DoUpdate), closes the bracket part, deletes its .prt; inputs kept → Flip Direction → Generate. Release build 0W/0E, bin updated; not yet run in NX.
+2026-12-07 NX v19: Z-bend PinEdge built, 5/5 sketches DOF 0, then NX 650030 "reference set already exists" (template MODEL set).
+2026-12-07 v20: reuse existing MODEL ref set (non-body members removed, body added once). Space occupancy restored as a blocking gate: UF interference 1 → confirmed only if grid points (≤80k, ≥0.5 mm, bbox overlap) are INSIDE both solids; contact-only (exact-fit pin bore, seat faces) allowed; occupied → bracket removed (component + part + file), bodies highlighted, [OCCUPANCY] log, "Try Flip Direction" hint. Release build 0W/0E, bin updated; not yet run in NX.
+2026-12-08 v21 Bolt-zone bend clearance: washer zone r = 2×hole R, gap 1.0 mm to bend tangent (+R·tan(δ/2) setback). Angled: [BOLT-ZONE] check; bend on bolt zone → new branch Standoff90 (lug/web in Π_M, 90° wall at e_w on the lug side of the bolts, section ribbon web→wall→flange mitred ±t/2 along dB ∪ lug disc ∪ flange hull, blends WEB_WALL_*/WALL_FLANGE_* R4/R12); web ~⟂ support or no room → clear reject. Z-bend: run shortened until the J bend clears washer zones, else "Insufficient flat span" reject. Flip re-plans → re-checked.
+2026-12-08 v21 Release build 0W/0E; off-NX standoff section check (φ 31/54/82°) OK. Not yet run in NX.
+2026-12-08 NX v21: Z-bend rejected 'Insufficient flat span' (zone 51.03 vs 51.03: mitre double-counted, iterative shortening stalled).
+2026-12-08 v22 ROLLBACK to v20 geometry (Standoff90 + iterative loop removed). Only addition: Z bend zone = s2 + R_out·tan(δ/2) vs washer zones (2×R + 1 mm); on bolt section → longest shorter run (0.25 steps) that clears, else original run + warning (never blocks). Angled: [BOLT-ZONE] report/warning only. Release build 0W/0E; not yet run in NX.
+2026-12-08 v23 ACS: Core/AcsAlign.cs; Plan snaps nS + aM to nearest ACS axis within 1° (else kept + warning), leg u (Flat/Z, Z only if supports stay ahead) / angled exit u (must descend) / SupFrame / bore sketch X strictly to ACS axes; ResolveNormal fallback WCS → ACS +Z; [ACS] report lines. Release build 0W/0E; not yet run in NX.
+2026-12-08 v23 src/BracketCoreLib (standalone, own csproj net48 x64, NX refs only, not referenced by BracketGenerator): BracketModels, SelectionHelper (AskEdgeFaces/AskFaceEdges), SpaceValidator (bend tangents, bolt/flat-span/footprint checks, occupancy), AcsSketchBuilder, SketchConstraintHelper (all geometric + dimensional constraints, expression binding), BracketBuilder (planner + builder). Compile 0W/0E; off-NX smoke test (ACS snap, hull, bend zone) OK.
+2026-12-08 v24 BACKUP before edits: C:\Users\harshavardhan.k\Desktop\Backup_BracketGenerator_20261208_1156 (44 files, no bin/obj/.vs). BracketCoreLib untouched.
+2026-12-08 v24 Fix micro-clash (3.3/10.8 mm³ at pads): nS/aM never snapped (v23 ≤1° snap tilted pads/pin bore); routing axes = ACS axis projected into true plane. Occupancy: EnginePlan.Zones (Main/S1/S2, R+2, ±(t+2)); ≤25 mm³ with centroid in a zone = micro-contact (ignored, logged), else block; hit cap raised to cover 25 mm³.
+2026-12-08 v24 Perf: VisibleSolids(region) broad phase (component cull via cached proto boxes × AskTransformOfOcc, self-calibrated + nested-verified, else off; body AABB) used by Check (bracket bbox+1) and FaceAtEx (picked point) → [BROAD-PHASE]/[PERF] logs; Generate: display suppressed (try/finally + RegenerateDisplay), Pump/DoEvents between stages + every 4000 samples, inputs/Reset disabled, close blocked while busy, pick re-entrancy guard. No temp solids exist (undo-mark cleanup n/a). Release build 0W/0E; off-NX checks OK; not yet run in NX.
+2026-12-08 v25 Plain pads (bends never on M/support pads; BracketCoreLib untouched): Z-bend K bend placed at s1 = Ro + 1 + R_out*tan(d/2) (was s1 = Ro -> bend on the M collar), run scanned down (then R_in = t/2) until J bend zone + 1 mm <= support pad edges (sc - SRo); impossible -> clear reject. Angled: lug/collar slid along aM (pin length from SelectCircularEdge adjacent cylinder -> HoleData.PinSpan*, or cylinder open span) so the bend zone (blend lines +/- R*tan(d/2) + 1 mm) clears both support pad disks (laterally overlapping ones); offset nearest the default, re-planned + re-verified (<= 6 iterations); planar hole / no room -> clear reject. [PLAIN-ZONE] report lines; [BOLT-ZONE] washer logic + BendZoneEnd removed. Release build 0W/0E; not yet run in NX.
+2026-12-08 v26 BACKUP before edits: C:\Users\harshavardhan.k\Desktop\Backup_BracketGenerator_20261208_1219 (44 files, no bin/obj/.vs). BracketCoreLib untouched.
+2026-12-08 v26 Selection freeze after Hub DLL (large assembly): ClashChecker walk never falls back to a full body scan while calibrating - unknown transform layout culls only when BOTH layouts miss; nested occurrences calibrated as absolute vs parent-composed (Compose), mismatch -> nested cull off only (was: all culling disabled); each occurrence guarded (try/catch), suppressed/blanked skipped, solids only. FaceAtEx gathers the local cache once per pick at p +/- 50 mm (SelectionService.LocalBodies); Main edge probes only the picked solid pin body. [PROBE] Local bodies: X | Time: Y ms logged to the UI log for Main + Supports; OnSelectEdge _busy guard. Clash region stays bracket bbox + 1 mm (inside the +/- 50 envelope). Release build 0W/0E; not yet run in NX.
+2026-12-08 v27 ResolveNormal: S1 face -> S2 face -> (pin-edge Main) S1-S2 plane closest to perpendicular to the pin axis, Main on + side -> 3-point plane -> ACS +Z. Fixes 'M collar reaches below the support plane' when support faces are not found (3-point plane through Main cut the collar). Release build 0W/0E; not yet run in NX.
+2026-12-08 v28 Diagnosis: 'M collar reaches 21.88/27.45 mm below' = 3-point plane through P_M (z_PM 0) -> z_low = +/-2.79 - Ro*sin(theta) 21.87 - t/2*cos 2.79 (fixed by v27 plane rule). Angled: [COLLAR-LIFT] collar/lug slid along aM (within pin/cylinder span) so the rim stays >= 0.5 mm above the support plane; that bound also limits the bend-off-pad slide; else original reject. Z: if the ACS/S_mid exit leaves no room, [Z-EXIT] 1-degree scan picks the exit with the most pad clearance. Release build 0W/0E; not yet run in NX.
+2026-12-08 v29 Z fallback -> C (return) bracket (PlanReturn) only where the Z used to throw 'No room': web behind M at s = -Ro-1-R_out (away from supports), lug slab at h to Ro+2, flange at 0 under M to the pads, 90 deg bends R_in = min(t, floor(|h|-t)/2) (>= 0.5 else reject), R_out = R_in + t; pads flat (support pad behind M -> reject); M bore extended through the flange; same prism ∩ ribbon build (EngineBranch.ZBend), blends C_IN_LOW/HIGH, C_OUT_LOW/HIGH; [Z→C]/[BRANCH-A C] report. Release build 0W/0E; not yet run in NX.
+2026-12-08 v30 ROLLBACK: pre-rollback snapshot C:\Users\harshavardhan.k\Desktop\Backup_BracketGenerator_20261208_1244_pre-rollback; restored src/BracketGenerator from Backup_BracketGenerator_20261208_1219 (v25 bend brackets: Flat/Z/angled, v24 flush pads + contact zones) - 5 files (BracketEngine, ClashChecker, PlaneAndSpaceValidator, SelectionService, MainForm), hash-verified identical, build 0E; restored baseline copy C:\Users\harshavardhan.k\Desktop\Backup_BracketGenerator_20261208_1244_restored-baseline. v29 U/C return bracket removed. Older backups untouched. BracketCoreLib untouched.
+2026-12-08 v30 Re-applied: A = v26 local probe (ClashChecker no-full-scan cull + guards, FaceAtEx p +/- 50 mm once per pick, [PROBE] log, Main solid-only probe, _busy on Select Edge); B = already in baseline (v24); C = v27 ResolveNormal (S1 face -> S2 face -> pin-edge S1-S2 plane perpendicular to the pin, no plane through Main) + angled [COLLAR-LIFT] + Z [Z-EXIT]. Release build 0E; not yet run in NX.
+2026-12-08 v31 Restored the v22-v24 'never blocks' behaviour as fallback (NX: TP00204424 h 107.84 / 115.84, 12.06 mm room -> v25 plain-pad Z rejected where v24 built). Z: plain-pad run solve first; infeasible -> original placement (s1 = Ro, run = runPref shortened to clear the washer zone via BendZoneEnd, re-added) + warning, [PLAIN-ZONE] FALLBACK. Angled: lug slide first; impossible -> original c0 + warning (no throw). No U/C. Release build 0W/0E; not yet run in NX.
+2026-12-08 v32 Parallel M/support with axial dZ: (1) FaceAtEx - point on no face -> nearest planar face <= 3 mm among the +/-50 mm local solids (normal from AskFaceProps, point projected onto its plane; Seat uses the projected point). (2) ResolveNormal - S1 face -> S2 face -> any Main with a known axis (pin edge / cylinder / planar hole normal): S1-S2 plane closest to perpendicular to that axis (Main on +) -> 3-point plane only when Main has no axis -> ACS +Z. Branch rule unchanged (|aM.nS| > 0.95 ~ 18 deg -> Flat / Z). Release build 0W/0E; not yet run in NX.
+2026-12-08 v33 Z 'No room for the Z web: support pads reach 30.01 (Ro 30.50)': pads overlapping the collar only in projection with |h| > t -> warning + avail clamped to 0.5 (near-vertical web via the v31 original placement: K at Ro, run 0.5) instead of throwing; |h| <= t still rejects. Release build 0W/0E; not yet run in NX.
+2026-12-08 v34 Narrow web tab Z (PlanTab) - only when the full-width plain-pad Z has no room (before the v31 fallback): Z profile extruded over the widest lateral strip in [-Ro, Ro] clear of every pad by BoltGap+1 (>= 2t wide, |h| > t+1), K bend past the M pad, run chosen so the flange joint is nearest the pads; M lug disk at h + tab + one flat flange hull per side (pads + tab foot past the J zone) united (BracketPartBuilder 'ZBend when TabLug != null'); blends on tab K/J edges only; [WEB-TAB] report. Full-width Z untouched. Off-NX check (Ro 30.5, pads w +20.24/-59.76, h 36.32): strip [-30.5, 5.24], run 0.5, R 8/16, pads beside the bends. Release build 0E; not yet run in NX.
+2026-12-08 v35 NX v34: web tab built but per-side flange hooks did not read as a support bracket. PlanTab: ONE flat flange hull (both pads + tab footprint), web tab stands on it between the pads (M above supports only, h > t+1), run shortened until the web foot lands inside the pads' span; blends K_BOT/K_TOP (bend to the lug) + J_TOP/J_BACK concave web-to-plate fillets inside the tab width; no bend on any pad. UI: Settings group 'Pad wall (mm)' ComboBox 6/8/15 (default 8) -> BracketEngine.PadWall (all pads + pin lug; 0.5 x O override kept), logged at Generate; label shortened, group size/position unchanged. Release build 0W/0E; not yet run in NX.
+2026-12-08 v36 PlanTab restored to the v34 slotted single-sheet web tab (per-side flange hulls joined past the J zone, K/J bends inside the tab only, no T-joint; |h| > t+1) as the tight-gap fallback. Order unchanged: full-width plain-pad Z first (both bends in the gap) -> web tab -> v31 original placement. Pad wall selector (v35) kept. Release build 0W/0E; not yet run in NX.
+2026-12-08 v37 User: web tab (v34/v35/v36) not wanted - single bent sheet only. Removed PlanTab, EnginePlan.TabLug/TabFlanges, the planner hook and the BracketPartBuilder tab case -> back to v33 behaviour (full-width plain-pad Z first; no room -> v31 original full-width placement + warning). Kept: Pad wall 6/8/15 selector (v35). Release build 0W/0E; not yet run in NX.
+
+2026-12-08 v38 BACKUP before edits: C:\Users\harshavardhan.k\Desktop\Backup_BracketGenerator_20261208_1340 (44 files, no bin/obj/.vs). BracketCoreLib untouched.
+2026-12-08 v38 Strict plain-pad enforcement (bends never fall on support pads/holes): removed v31/v33 Z-bend & angled fallbacks; Z-bend uses exact concave/convex setbacks (sbK/sbJ) + plain-aware ACS/360° [Z-EXIT] scan; Angled uses contiguous coaxial pin span (SelectionService), allows negative pin-edge cLo when a0 < 0, exact web crossing span BendLatMin/Max, full [cLo, cHi] candidate search (TryPlanAngledAt/FindBestAngledOffset), and rejects cleanly with Flip/Pad-wall hints when infeasible. Release/Debug builds 0W/0E; 10 off-NX tests pass; not yet run in NX.
+
+2026-12-08 v39 Tight-spacing C-return Z-bend fallback (PlanReturn): forward plain Z-bend stays primary whenever radial clearance fits both bends off pads; if forward Z has no room, routes full-width C-return on -s behind M (sIn = -Ro - BoltGap - R_in, sOut = sIn - T, R_in = min(t, floor(|h|-t)/2) >= 0.5, 90 deg bends C_OUT/IN_LOW/HIGH, M bore extended through flange when |cosM| > 0.995, gated by ClashChecker). Release x64 build 0W/0E; off-NX tests pass; not yet run in NX.
+
+2026-12-08 v40 ROLLBACK: restored BracketEngine.cs, SelectionService.cs, and CLAUDE.md from Backup_BracketGenerator_20261208_1340 (v37 Z-bracket logic before edits, hash-verified identical). PlanReturn (C-return) and v38 strict-reject removed. Release/Debug builds 0W/0E. BracketCoreLib untouched.2026-12-08 v38 ROLLBACK to v33 (user choice): snapshot Backups\Backup_BracketGenerator_20261208_1406_v37-before-rollback; removed the Pad wall selector (BracketEngine.PadWall, MainForm ComboBox + Generate lines; label restored). Verified: MainForm identical to the v26 copy, BracketPartBuilder identical to backup 1219, no tab code. Behaviour = full-width single bent sheet: plain-pad Z first, else v31 original placement + warning. All backups moved Desktop -> NX_BracketGenerator\Backups (1156, 1219, 1244_pre-rollback, 1244_restored-baseline, 1340, 1406); backups only there from now on (CLAUDE.md). Release build 0W/0E.
+2026-12-08 v39 TP00204424 clash vs 300264364_AC / HANDLE (36.5-107.2 mm3, pads 16 on / 32 off the red face -> pads overhang the cutout). Diagnostics: OccupiedSamples records hit points + cap flag (cap now covers 120 mm3; capped volumes shown as '>='); [OCCUPANCY-HIT] per occupied body = volume, centroid, nearest zone, z_local / r range (0 = that zone's face), hit bbox -> UI log + Listing. New bounded rule: inside a Support pad zone, <= 120 mm3, not capped, ALL shared samples <= 2 mm above the support face -> shallow seat contact (tolerated, logged); else blocks. [J-CHECK] report: Z ribbon lowest z >= support plane (J_BOT convex blend only removes material). Release x64 build 0W/0E; not yet run in NX.
+
+=== v40 (2026-12-08) — clearance relief for small off-pad occupancy (TP00204424_AA, HANDLE R-11646718) ===
+Diagnosis (v39 [OCCUPANCY-HIT]): 56 samples x 1.30 mm (>=122 mm3), centroid (-481.68,129.56,-118.21), z_local 0.65..7.13 (full plate
+thickness), r 20.9..35.4 from Support 2 (outside pad R 13) -> HANDLE wall stands ~1.3 mm inside the flange hull tangent edge (M collar -> S2).
+[J-CHECK] confirms ribbon never below the support plane; the clash is NOT the J bend.
+Fix: ClashChecker.ClashResult.Hits (per blocking body: samples, step, centroid, capped). BracketEngine.Relief + EnginePlan.Reliefs +
+AddReliefs(): SupFrame bbox of the shared samples grown by step + 1.0 mm, through-cut along nS. Refused when centroid is inside any zone,
+side > 40 mm, or rect within any zone disk (pads/collar never cut). Builder: SK_RELIEF_n / EXTRUDE_RELIEF_n subtracted with the bores
+(single-solid check still guards). MainForm: up to 2 rebuild + re-check attempts, else BLOCKED as before.
+Z-bend architecture unchanged; no U/C/tab; BracketCoreLib untouched. Build Release: 0W/0E.
+=== v41 (2026-12-08) — relief sees the whole overlap ===
+Run after v40 still BLOCKED: HANDLE hit moved to centroid (-479.27,130.17,-106.30), r 14.78..34.99 from S2 -> the occupancy sampler was
+capped at 56 hits (grid order), so each relief only saw the first slice of a longer strip that runs up to the S2 pad.
+Fix: ClashChecker re-samples a capped blocking body uncapped (OccupiedSamples cap param) -> full hit set + true volume.
+AddReliefs: notch = convex hull of all shared cells grown by step/2 + gap (gap 1.0 -> 0.5 -> 0.2 mm until it clears every physical
+pad/collar disk R - Margin); Relief.Poly used by the builder. Z-bend unchanged, BracketCoreLib untouched. Release 0W/0E.
+=== v42 (2026-12-08) — relief to washer seat + fast occupancy (14:46:37 run: HANDLE 345 samples ≈753 mm³, r 12.44..35.40 from S2, 139 s) ===
+- ContactZone.HoleR (Support zones = hole radius SR). AddReliefs: a Support pad may be trimmed down to r_min_seat = r_hole + max(3.5, 0.7 r_hole)
+  (8.5 mm for Ø10); refused only inside r_min_seat; Main collar keeps full Ro. "[RELIEF] n: Support k pad trimmed to r ≥ …" logged.
+- ReliefMax 40 → 60 mm (the HANDLE strip is 36.3 mm long + 2×2.3 mm clearance = 40.9 > 40 would also have refused it).
+- ClashChecker.FillSamples: seed = UFModl.AskMinimumDist contact point, 5×5×5 seed search, 26-connected flood fill over inside-both cells,
+  FillBudget 2000 containment calls (else "≥"). Grid scan (v39, capped) only confirms results that could be tolerated (≤ ShallowMm3) or when
+  there is no seed; v41 uncapped full rescan removed. [OCC-PERF] line per body: method, calls, ms.
+- Z-bend geometry, UI layout, backups, BracketCoreLib untouched. Release 0W/0E.
+=== v43 (2026-12-08) — slanted web fallback (no bends) when a Z cannot keep the support pads flat ===
+14:59:48 run: Ø45 pin, Ro 30.50, pads flat from s=30.01, h 36.29 → room −0.49 mm vs 2·R_in + t + 2 ≥ 18 → J bend crossed the bolt seats.
+BracketEngine.PlanParallel, only inside the !plain branch: scan web lean r = 0 … −h (0.25 mm, h > t only) for a straight web from the
+collar rim (s1 = Ro) whose pad-side face meets the pad top (z = t) at s ≤ min(sc − (r_hole + max(3.5, 0.7 r_hole)) − BoltGap), foot
+s1 + r ≥ Ri + BoltGap. Found → EnginePlan.Slant: same Z ribbon (prism ∩ ribbon), no K/J blends (sharp joints), Rin = Rout = 0,
+[SLANT] report + warning, [PLAIN-ZONE] "SLANT". Not found → v31 fallback unchanged. Degenerate-mitre check only for run ≥ 0.
+Expected for the 14:59 pick: lean ≈ 7.0 mm, pad-side face s ≈ 33.2 ≤ 33.51, foot s = 23.50 (= Ri + 1).
+Builder / ClashChecker / UI / BracketCoreLib untouched. Backup Backups\1509_pre-v43. Release 0W/0E.
+=== v44 (2026-12-08) — strip relief along curved interference (user: notch stopped partway along the casting wall curve) ===
+AddReliefs → StripRelief: shared cells projected on the support plane, buffered by step/2 + StripGap 1.25 mm (union of disks on a
+0.4–0.75 mm raster), inner holes filled, cells within washer seat r_min (+ simplify tol) / Main Ro cleared, outer loops traced
+(4-connected, left-turn), Douglas–Peucker 0.6·g. Relief.Loops → builder: one SK_RELIEF_n_k sketch + through extrude per loop.
+Convex-hull notch removed. ReliefStripMax 200 mm. FillBudget 2000 → 4000, relief attempts 2 → 3 (long strips).
+Offline test (sine strip 110 mm, pad r 9 across it): 2 loops, 0 self-intersections, outline ≥ 8.75 from pad centre.
+User's 15:28:50 log lines were not received; if the remaining overlap was counted as contact (sliver < grid step) no relief triggers.
+Backup Backups\1539_pre-v44. Z-bend / slant / UI layout / BracketCoreLib untouched. Release 0W/0E.
+=== v45 (2026-12-08) — thin casting-wall sliver: fine flood-fill lattice (15:42:43 run) ===
+Log: HANDLE R-11646718 "grid (no seed), fill calls=150" — AskMinimumDist seed OK but no inside-both cell within ±2 cells at the 2.24 mm
+box grid; grid scan (51 s) found 6 samples in one x column → small strip cut; re-check found 0 → ContactOnly → bracket created with the
+rest of the sliver still overlapping.
+ClashChecker: FillSamples stepOverride/seedR; first fill at FineStep 0.75 mm (±3 cells), retry 0.4 mm (±5) when seeded but empty;
+grid scan only when there is no seed or the fill result could be tolerated (≤ ShallowMm3 and centroid inside a zone); grid hits with an
+empty fill → fine refill from the grid's first hit. FillBudget 8000. Strip buffer becomes 0.375 + 1.25 = 1.63 mm.
+Backup Backups\1539_pre-v44 covers v43 state. Release 0W/0E.
+=== v46 (2026-12-08) — chamfer relief, 3 mm clearance (user: strip cut too tight, bracket would touch the casting on assembly) ===
+15:48:17 log: HANDLE R-11646718 115 samples × 0.75 mm (≈48.5 mm³) found via grid + fine refill, strip cut; re-check ContactOnly.
+User choice: "chamfer cut", clearance 3 mm. BracketEngine.ChamferRelief: straight cut line in the support plane, every shared cell
+≥ step/2 + 3.0 mm on the removed side; 1° scan of the line angle, least plate area removed (1 mm area sample of the plate hull),
+washer seats (r_min_seat) and Main collar (Ro) must stay fully on the kept side. Half-plane clipped to a box → one sketch loop,
+cut along nS over [min(−1, z0 − 3), max(t + 1, z1 + 3)]. No valid line → v44 strip relief. [RELIEF] logs line, area, seat margin.
+Release 0W/0E.
+=== v47 (2026-12-08) — edge pocket relief + NX interference solid for occupancy ===
+15:55:42 log: grid ≈ 2.2 mm already (step not the cost); ~7 ms per casting AskPointContainment × ~6k = 56 s; AskMinimumDist seed sits on
+the flush seat contact (same casting carries the pads) → no overlap near it.
+ClashChecker.InterferenceSamples: GeometricAnalysis.SimpleInterference (InterferenceSolid, AllPairs) a vs b in the work part →
+overlap solid(s); FineStep lattice (0.3 retry, ≤ 20000 cells/solid) against the small solid only; solids deleted (invisible undo mark);
+OnlyEdgesOrFacesInterfere → contact; any failure → v45 fill / grid path unchanged. [OCC-PERF] "interference solid ×n, lattice …".
+BracketEngine.PocketRelief (first; then chamfer, then strip): hull of equal circles r = step/2 + 3.5 (≥ 3.0) at the hull vertices of
+the hits; within 10 mm of the plate outline the hits are copied outward past the edge (open pocket). Keeps r_hole + max(3.5, 0.7 r_hole)
++ 1.5 around washer seats and Ro around the collar; cut over the full flange thickness. Relief.Pocket → builder sk.Hull (arcs + tangents).
+Build: compiled 0 errors (obj 16:08:48); copy to bin FAILED — BracketGenerator.dll locked by NX (pid 43352). bin still holds the
+16:07:51 intermediate (checker part only). Rebuild after unloading the add-in / closing NX. Backup Backups\1606_pre-v47.
+v47 install: NX closed, Release rebuilt 0W/0E, bin\Release\net48\BracketGenerator.dll 16:09:47 (full v47).
+
+=== v48 (2026-12-08) — support holes picked on the far side of a flange (16:55 "M collar reaches 372.51 mm below the support plane") ===
+Supports picked on a +Z face (z 119.1), M at z −222.9 → M ≈ 342 mm behind the support plane → angled branch rejected (no length limit
+involved). BracketEngine.Plan: when M is > t behind the picked support face, BackFace() walks two annulus points (r = hole + 1.5) through
+the support body along −nS (1 mm steps ≤ 60 mm, 0.125 mm bisection); both supports must have a parallel back face (≤ 0.5 mm, planes
+offset < MaxPlaneOffset) with M in front of it → planning copies (HoleData.Clone) moved to the back face, nS flipped, [SUPPORT-BACK]
+report + warning. Otherwise the reason is logged and the old error stands. Picks unchanged. Release 0W/0E (DLL 16:58:37).
+v48b: 16:59:47 run still rejected (374.01 mm, nS unflipped) — BackFace failed but its reason sat in p.Report (lost on throw). Reason now logged immediately and appended to the angled error (EnginePlan.BackNote). Release 0W/0E, DLL 17:00:37.
+
+=== v49 (2026-12-08) — wrap-around L when M is behind the support face and no back face (17:01:18: back face 26.18 / 57.30 mm) ===
+BracketEngine: EngineBranch.Wrap; Plan → PlanWrap when p.BackNote != null (|aM·nS| ≤ 0.95). Flange on the picked face (z 0..t, pads +
+web footprint), web in the collar plane Π_M from the collar up to the flange top (u = collar → S_mid in Π_M, ACS-snapped, climb ≥ 15°),
+one bend over the wall edge: WRAP_IN concave (inner web face ∩ z 0), WRAP_OUT convex (outer web face ∩ z t), no mitre cut.
+[WRAP-L] edge probe (EnginePlan.SupBody, 1 mm below the face, 3 positions across the web, 1 mm walk ≤ 40 mm + bisection): wall top
+must end ≥ R_in + 0.5 inside the inner web face → R_in 8 (≥ 8.5) or 4 (≥ 4.5); else stop with the wall edge coordinate; web plane inside
+the wall just below the face → stop with that point. Web-path probe (support body, every 10 mm, 3 lanes) diagnostic only; ClashChecker
+gates (v47 pocket still applies). Builder case Wrap: SK_WRAP_WEB / SK_WRAP_FLANGE extrudes, UNITE_WRAP, blends via the existing loop.
+Z-bend / slant / angled / pocket / UI / BracketCoreLib untouched. Backup Backups\1707_pre-v49-wrapL. Release 0W/0E (DLL 17:09:18).
+=== LIB SYNC (2026-12-08 17:17) — src/BracketCoreLib synced to BracketGenerator v47 (user request; lifts "do not touch" for this task) ===
+Added src/BracketCoreLib/Engine/ (namespace BracketCoreLib.Engine): AcsAlign, BracketEngine, BracketPartBuilder, ClashChecker,
+ConvexHullMath, Models, PlaneAndSpaceValidator, SelectionService = BracketGenerator Core at v47 (edge pocket + interference-solid
+occupancy, Z-bend / slant / angled / reliefs). v48 (back face) and v49 (wrap-L) deliberately excluded. Verified: identical to the current
+Core except the namespace and the v48/v49 lines. Legacy lib API (BracketPlanner / BracketBuilder / SpaceValidator / SelectionHelper /
+AcsSketchBuilder / SketchConstraintHelper / BracketModels) left in place, unchanged. BracketCoreLib Release 0W/0E. BracketGenerator
+still does not reference the lib. Backup of the lib: Backups\1717_BracketCoreLib_pre-sync.
+=== v50 (2026-12-08) — stand-off web when the Z web clashes with the housing belly (HANDLE R-11646718) ===
+MainForm: after the first occupancy check, a clashing plain Z (not slant) is re-planned ONCE with the clashing bodies
+(BracketEngine.Plan(..., avoid)); adopted only if the engine re-sloped or peaked the web (Remove → Build → Check), then the v47
+pocket loop runs as before. Engine (PlanParallel, plain Z only, h > 0, p.Avoid non-empty) StandOff(): BulgeProfile = highest avoid
+material z_b(s) above the support plane, 3 mm columns Ro→sSup × 7 lanes inside the plate hull, top-down 1 mm from h+t+15 + 0.125
+bisection (AskPointContainment). LowerClear: web lower face ≥ z_b + StandGap 3.0 (concave bottom fillet sag included); seat contact
+≤ h under the flat M pad, z_b ≤ 0.25 = support contact. (1) 2-bend re-slope: runs runPref↓ × K positions inside the plain zones →
+first clear web (ReSloped, existing Z ribbon/blends). (2) belly top + 3.0 > h → 3-bend peaked web K (s1,h) → P (sp,hp) → J (s2,0):
+hp from z_b,max + 3.0 (+0.5 steps ≤ 15), apex ±6 mm around the crest, R_in 8 then 4, K/J zones inside [Ro+BoltGap, sSup−BoltGap],
+P zone fits along both legs; mitred OffsetPolyline ribbon, blends K/P/J BOT+TOP (StandOff, PeakH). Nothing fits → [STAND-OFF]
+"impossible … short by X mm", plain Z kept. Log tag [STAND-OFF]. Builder unchanged. Z-bend / slant / v47 pocket / wrap / UI /
+BracketCoreLib untouched. Backup Backups\1728_pre-v50-standoff. Release 0W/0E (DLL 17:37:48, rebuilt after NX closed).
+=== v51 (2026-12-08) — wrap web through HANDLE R-11646718 (17:38 run: ≈15177 mm³ at x −509…−481, z −110…−5; 3 useless relief retries) ===
+BracketEngine.AddReliefs: Wrap branch → WebNotch() first: shared cells in WebFrame (x along the web, y across, z through t); ≥ 90 % inside
+the web slab → rounded open edge notch = convex hull of circles r = step/2 + NotchGap 3.0, opened through the nearer web side edge, cut
+along aM over −1…t+1 (Relief.Frame = WebFrame; builder pocket branch uses rl.Frame ?? SupFrame, direction Frame.Z ?? nS). Checks: notch
+≥ Ro + 3 from the collar centre, ≥ 3 mm before the bend zone (lowest web x at the support face − R_out·tan(δ/2)), remaining leg ≥ 2t;
+else [WEB-NOTCH] "not possible — …" and the retries stop. Stiffness warning (notch length / leg / web length). Non-web hits → v47 chain.
+MainForm relief loop: stops when a retry reduces the summed overlap by < 5 % ([RELIEF] retry … stopped). Wrap planning / Z-bend /
+slant / v47 pocket / v50 stand-off / UI / BracketCoreLib untouched. Backup Backups\1742_pre-v51-webnotch. Release 0W/0E (DLL 17:43:48).
+=== v52 (2026-12-08) — wrap bend left sharp (user: bracket created with a sharp bend) ===
+PlanWrap: web top corners Circle2(lp, ±Ro, 0.5) → r 0.0. The 0.5 mm corner circles pushed the web 0.5 mm above the flange top / past
+±Ro, so the outer corner edge missed the WRAP_OUT line (EdgesOnLine tol 0.05) → R_out left sharp. Now web top flush at z = t, sides at
+±Ro → WRAP_OUT R_out and WRAP_IN R_in concentric. Nothing else changed. Backup Backups\1752_pre-v52-wrapblend. Release 0W/0E (DLL 17:52:21).
+=== v53 (2026-12-08) — wrap bend still sharp in the final part (BLEND_WRAP_IN R8 + unnamed Edge Blend (6) R16 present, corner sharp) ===
+Wrap bend now built from a bent-sheet section instead of edge blends. PlanWrap: no WRAP_IN / WRAP_OUT blend lines; EnginePlan.Section
+(RibbonFrame origin = inner web face ∩ support face, X = fd, Y = nS, Z = dB): inner face → R_in arc → flange bottom → flange end
+(past the pads) → flange top → R_out = R_in + t arc (same centre) → outer face → below the collar. WebLo/WebHi: web prism extended
+R_in + t + 2 toward the pads so the bend ring is covered. Builder Wrap: (web prism ∪ flange prism) ∩ EXTRUDE_WRAP_SECTION (along dB)
+= INTERSECT_WRAP; ProfileSketch.Segments() for lines + arcs (tangent / radius / centre dims). [WRAP-L] bend section report line.
+Bores / v51 web notch unchanged. Z-bend / slant / v47 pocket / v50 / UI / BracketCoreLib untouched. Backup Backups\1803_pre-v53-wrapsection.
+Release 0W/0E (DLL 18:04:31).=== LIB SYNC 2 (2026-12-09 09:07) — src/BracketCoreLib/Engine synced to BracketGenerator v53 + generation pipeline added (user request) ===
+Engine/: the 8 Core files re-copied from BracketGenerator\Core (namespace BracketCoreLib.Engine only) → now includes v48 back face, v49 wrap-L,
+v50 stand-off, v51 web notch + 5 % retry stop, v52/v53 wrap bend section. Verified identical to Core except the namespace line.
+NEW Engine/BracketGeneration.cs (UI-free port of MainForm.OnGenerate/OnReset/Cleanup + Program.RunWithUndo): Generate(main, s1, s2, GenerationOptions)
+→ ValidateDistinct → ResolveNormal → BuildFrame → Plan → BracketPartBuilder.Build (new part + component) → ClashChecker.Check → v50 stand-off re-plan
+→ relief loop (≤ 3, < 5 % stop) → Remove if still occupied → GenerationResult (Created, Plan, Built, Occupancy, Clashing, Warnings, Message).
+Reset(result), Cleanup(highlighted), DeactivateActiveSketch, RunWithUndo, ErrorText. Legacy lib API untouched; BracketGenerator untouched.
+BracketCoreLib Release 0W/0E (DLL 09:07:51). Backup Backups\0906_BracketCoreLib_pre-sync-v53.
+v53 confirmed by user (2026-12-09): wrap bend built from the bent-sheet section works in NX. BracketCoreLib Engine = v53.
+
+=== v54 (2026-12-09) — NX-style silent UI + smooth wrap bend (ported from the Gemini copy NX_BRacket_antigrav v54–v57; that folder not modified) ===
+UI/MainForm.cs: NX dialog look (header strip, collapsible "Mounting References" block, cue glyphs, pick/flip glyphs), log box removed,
+footer StatusStrip = status text + ToolStripProgressBar (12/28/50/72/82/84–92/100 %) + input count, bottom bar Generate | Undo arrow
+icon (replaces Reset text button) | Close. Log → NX syslog only (Session.LogFile); never opens or writes the Information (Listing) window;
+builder gets lw = null and its [SKETCH] line goes to the log callback only.
+Wrap bend (Gemini v57): web = tapered hull + straight neck past the bend (EnginePlan.WebSegments) ∩ bent section (R_in / R_out concentric,
+0.5 mm stub past C[0]) → ∪ flange starting at x = C[0] with the same [wLo, wHi] width (+0.6 mm land) → no step at the junction.
+padGap measured from the bend end C[0]; SupBody null guard. Added fix: section width also covers the collar (wc ± Ro) so a web leaning
+along dB never clips the collar. Gemini v58 compact Z NOT ported. Lib Engine re-synced (identical except namespace); BracketGeneration:
+WriteListing default false (syslog), Percent callback. Release 0W/0E (BracketGenerator.dll 10:38:35, BracketCoreLib.dll 10:38:38).
+Backup Backups\1037_pre-v54-ui-wrapv57.
+v54 tidy: code comments relabelled v59 -> v54 (comment-only); lib Engine re-verified identical to Core. Release 0W/0E (DLLs 10:45:16 / 10:45:19).
